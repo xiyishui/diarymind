@@ -1,0 +1,51 @@
+/** 情绪类别：与开发文档 4.6 节一致，六类互斥 */
+export type Emotion =
+  | "joy"
+  | "calm"
+  | "anxiety"
+  | "sadness"
+  | "anger"
+  | "fatigue";
+
+export const EMOTION_LABEL: Record<Emotion, string> = {
+  joy: "喜悦",
+  calm: "平静",
+  anxiety: "焦虑",
+  sadness: "悲伤",
+  anger: "愤怒",
+  fatigue: "疲惫",
+};
+
+export const EMOTION_COLOR: Record<Emotion, string> = {
+  joy: "#d97706",
+  calm: "#0f766e",
+  anxiety: "#b91c1c",
+  sadness: "#4b5563",
+  anger: "#9a3412",
+  fatigue: "#6d28d9",
+};
+
+/** 一条日记 */
+export interface Diary {
+  id: string;
+  content: string;
+  /** YYYY-MM-DD，按本地时区计算 */
+  entryDate: string;
+  createdAt: number;
+  updatedAt: number;
+  wordCount: number;
+}
+
+/** 一次情绪分析结果：本地规则或 AI，字段同构 */
+export interface Analysis {
+  id: string;
+  diaryId: string;
+  emotion: Emotion;
+  /** 1—5 */
+  intensity: number;
+  keywords: string[];
+  triggers: string[];
+  source: "local" | "ai";
+  confidence: number;
+  createdAt: number;
+}

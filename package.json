@@ -1,0 +1,25 @@
+{
+  "name": "diarymind",
+  "version": "0.1.0",
+  "private": true,
+  "description": "基于大模型的日记情感分析系统（本地优先）",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "^15.0.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "dexie": "^4.0.8",
+    "dexie-react-hooks": "^1.1.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.6.3"
+  }
+}
