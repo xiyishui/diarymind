@@ -3,8 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { analyzeText } from "@/lib/analysis/analyze";
-import { createDiary, deleteDiary, listAnalyses, listDiaries, todayKey } from "@/lib/db/repository";
+import {
+  createDiary,
+  deleteDiary,
+  listAnalyses,
+  listDiaries,
+  todayKey,
+  updateDiary,
+} from "@/lib/db/repository";
+import { EMPTY_FILTERS, collectTriggers, filterDiaries, type Filters } from "@/lib/search";
 import { EMOTION_COLOR, EMOTION_LABEL, type Analysis, type Emotion } from "@/lib/types";
+import DiaryItem from "@/components/DiaryItem";
+import SearchBar from "@/components/SearchBar";
 
 const ORDER: Emotion[] = ["joy", "calm", "anxiety", "sadness", "anger", "fatigue"];
 
@@ -24,7 +34,9 @@ function DiaryHome() {
   const analyses = useLiveQuery(() => listAnalyses(), []) ?? [];
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
 
+  /** 每篇日记取最新一次分析 */
   const latest = useMemo(() => {
     const map = new Map<string, Analysis>();
     for (const a of analyses) {
@@ -33,6 +45,9 @@ function DiaryHome() {
     }
     return map;
   }, [analyses]);
+
+  const triggers = useMemo(() => collectTriggers(analyses), [analyses]);
+  const visible = useMemo(() => filterDiaries(diaries, latest, filters), [diaries, latest, filters]);
 
   const today = todayKey();
   const stats = useMemo(() => {
@@ -51,6 +66,7 @@ function DiaryHome() {
   }, [diaries, latest, today]);
 
   const preview = draft.trim() ? analyzeText(draft) : null;
+  const max = Math.max(1, ...ORDER.map((e) => stats.dist[e]));
 
   async function handleSave() {
     const text = draft.trim();
@@ -71,7 +87,16 @@ function DiaryHome() {
     }
   }
 
-  const max = Math.max(1, ...ORDER.map((e) => stats.dist[e]));
+  async function handleEdit(id: string, content: string) {
+    const result = analyzeText(content);
+    await updateDiary(id, content, {
+      id: crypto.randomUUID(),
+      diaryId: id,
+      createdAt: Date.now(),
+      source: "local",
+      ...result,
+    });
+  }
 
   return (
     <div className="wrap">
@@ -109,58 +134,58 @@ function DiaryHome() {
         </div>
       </section>
 
-      <section className="card">
-        <div className="stat-head">
-          <h2>情绪分布</h2>
-          <span className="hint">
-            共 {stats.total} 篇 · 今日 {stats.today} 篇
-          </span>
-        </div>
-        <div className="bars">
-          {ORDER.map((e) => (
-            <div className="bar-row" key={e}>
-              <span className="bar-label">{EMOTION_LABEL[e]}</span>
-              <span className="bar-track">
-                <span
-                  className="bar-fill"
-                  style={{
-                    width: `${(stats.dist[e] / max) * 100}%`,
-                    background: EMOTION_COLOR[e],
-                  }}
-                />
-              </span>
-              <span className="bar-num">{stats.dist[e]}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      <SearchBar
+        filters={filters}
+        triggers={triggers}
+        onChange={setFilters}
+        total={stats.total}
+        shown={visible.length}
+      />
+
+      {stats.total > 0 && (
+        <section className="card">
+          <div className="stat-head">
+            <h2>情绪分布</h2>
+            <span className="hint">
+              共 {stats.total} 篇 · 今日 {stats.today} 篇
+            </span>
+          </div>
+          <div className="bars">
+            {ORDER.map((e) => (
+              <div className="bar-row" key={e}>
+                <span className="bar-label">{EMOTION_LABEL[e]}</span>
+                <span className="bar-track">
+                  <span
+                    className="bar-fill"
+                    style={{
+                      width: `${(stats.dist[e] / max) * 100}%`,
+                      background: EMOTION_COLOR[e],
+                    }}
+                  />
+                </span>
+                <span className="bar-num">{stats.dist[e]}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="list">
-        {diaries.length === 0 && (
+        {stats.total === 0 && (
           <p className="empty">还没有日记。写下第一句，就会在这里看到它和它的情绪。</p>
         )}
-        {diaries.map((d) => {
-          const a = latest.get(d.id);
-          return (
-            <article className="item" key={d.id}>
-              <div className="item-head">
-                <span className="date">{d.entryDate}</span>
-                {a && (
-                  <span className="chip" style={{ color: EMOTION_COLOR[a.emotion] }}>
-                    {EMOTION_LABEL[a.emotion]} · {a.intensity}
-                  </span>
-                )}
-                <button className="link" onClick={() => deleteDiary(d.id)}>
-                  删除
-                </button>
-              </div>
-              <p className="content">{d.content}</p>
-              {a && a.keywords.length > 0 && (
-                <p className="keys">关键词：{a.keywords.join("、")}</p>
-              )}
-            </article>
-          );
-        })}
+        {stats.total > 0 && visible.length === 0 && (
+          <p className="empty">没有符合条件的日记，试着放宽筛选条件。</p>
+        )}
+        {visible.map((d) => (
+          <DiaryItem
+            key={d.id}
+            diary={d}
+            analysis={latest.get(d.id)}
+            onSave={handleEdit}
+            onDelete={deleteDiary}
+          />
+        ))}
       </section>
 
       <footer className="foot">

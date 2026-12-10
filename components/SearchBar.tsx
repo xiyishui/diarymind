@@ -1,0 +1,76 @@
+"use client";
+
+import { EMOTION_LABEL, type Emotion } from "@/lib/types";
+import { EMPTY_FILTERS, activeFilterCount, type Filters } from "@/lib/search";
+
+const ORDER: Emotion[] = ["joy", "calm", "anxiety", "sadness", "anger", "fatigue"];
+
+interface Props {
+  filters: Filters;
+  triggers: string[];
+  onChange: (next: Filters) => void;
+  total: number;
+  shown: number;
+}
+
+export default function SearchBar({ filters, triggers, onChange, total, shown }: Props) {
+  const active = activeFilterCount(filters);
+  const set = <K extends keyof Filters>(key: K, value: Filters[K]) =>
+    onChange({ ...filters, [key]: value });
+
+  return (
+    <section className="card search-card">
+      <div className="search-head">
+        <h2>检索</h2>
+        <span className="hint">
+          {active > 0 ? `已筛选 ${active} 个条件 · 命中 ${shown} / ${total}` : `共 ${total} 篇`}
+          {active > 0 && (
+            <button className="link reset" onClick={() => onChange(EMPTY_FILTERS)}>
+              清除
+            </button>
+          )}
+        </span>
+      </div>
+
+      <div className="search-grid">
+        <input
+          type="search"
+          placeholder="正文关键词，如：加班"
+          value={filters.q}
+          onChange={(e) => set("q", e.target.value)}
+        />
+        <label className="field">
+          <span>从</span>
+          <input type="date" value={filters.from} onChange={(e) => set("from", e.target.value)} />
+        </label>
+        <label className="field">
+          <span>到</span>
+          <input type="date" value={filters.to} onChange={(e) => set("to", e.target.value)} />
+        </label>
+        <select
+          value={filters.emotion}
+          onChange={(e) => set("emotion", e.target.value as Filters["emotion"])}
+        >
+          <option value="all">全部情绪</option>
+          {ORDER.map((e) => (
+            <option key={e} value={e}>
+              {EMOTION_LABEL[e]}
+            </option>
+          ))}
+        </select>
+        <select
+          value={filters.trigger}
+          onChange={(e) => set("trigger", e.target.value)}
+          disabled={triggers.length === 0}
+        >
+          <option value="all">全部事件</option>
+          {triggers.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+    </section>
+  );
+}

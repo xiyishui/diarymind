@@ -12,6 +12,10 @@ export function todayKey(d = new Date()): string {
   return `${y}-${m}-${day}`;
 }
 
+function countWords(text: string): number {
+  return text.replace(/\s/g, "").length;
+}
+
 /** 新建日记：正文与本地分析写在同一个事务里，避免只存了一半 */
 export async function createDiary(content: string, analysis: Analysis | null) {
   const db = getDB();
@@ -22,7 +26,7 @@ export async function createDiary(content: string, analysis: Analysis | null) {
     entryDate: todayKey(),
     createdAt: now,
     updatedAt: now,
-    wordCount: content.replace(/\s/g, "").length,
+    wordCount: countWords(content),
   };
 
   await db.transaction("rw", db.diaries, db.analyses, async () => {
@@ -31,6 +35,31 @@ export async function createDiary(content: string, analysis: Analysis | null) {
   });
 
   return diary;
+}
+
+/**
+ * 编辑日记：正文更新后重跑本地分析，替换旧的本地结果。
+ * AI 结果保留（它对应的是修改前的正文，删掉会丢证据）。
+ */
+export async function updateDiary(id: string, content: string, analysis: Analysis | null) {
+  const db = getDB();
+  await db.transaction("rw", db.diaries, db.analyses, async () => {
+    const diary = await db.diaries.get(id);
+    if (!diary) throw new Error("日记不存在或已删除");
+
+    await db.diaries.update(id, {
+      content,
+      wordCount: countWords(content),
+      updatedAt: Date.now(),
+    });
+
+    if (analysis) {
+      const olds = await db.analyses.where("diaryId").equals(id).toArray();
+      const localIds = olds.filter((a) => a.source === "local").map((a) => a.id);
+      if (localIds.length > 0) await db.analyses.bulkDelete(localIds);
+      await db.analyses.add({ ...analysis, diaryId: id });
+    }
+  });
 }
 
 export async function deleteDiary(id: string) {

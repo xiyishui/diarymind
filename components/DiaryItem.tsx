@@ -1,0 +1,100 @@
+"use client";
+
+import { useState } from "react";
+import { analyzeText } from "@/lib/analysis/analyze";
+import { EMOTION_COLOR, EMOTION_LABEL, type Analysis, type Diary } from "@/lib/types";
+
+interface Props {
+  diary: Diary;
+  analysis?: Analysis;
+  onSave: (id: string, content: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+}
+
+export default function DiaryItem({ diary, analysis, onSave, onDelete }: Props) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(diary.content);
+  const [busy, setBusy] = useState(false);
+
+  function startEdit() {
+    setDraft(diary.content);
+    setEditing(true);
+  }
+
+  function cancel() {
+    setDraft(diary.content);
+    setEditing(false);
+  }
+
+  async function save() {
+    const text = draft.trim();
+    if (!text || busy) return;
+    setBusy(true);
+    try {
+      await onSave(diary.id, text);
+      setEditing(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const next = editing && draft.trim() ? analyzeText(draft) : null;
+
+  return (
+    <article className="item">
+      <div className="item-head">
+        <span className="date">{diary.entryDate}</span>
+        {analysis && (
+          <span className="chip" style={{ color: EMOTION_COLOR[analysis.emotion] }}>
+            {EMOTION_LABEL[analysis.emotion]} · {analysis.intensity}
+          </span>
+        )}
+        <div className="item-actions">
+          {editing ? (
+            <>
+              <button className="link" onClick={cancel} disabled={busy}>
+                取消
+              </button>
+              <button className="link strong" onClick={save} disabled={busy || !draft.trim()}>
+                {busy ? "保存中…" : "保存"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="link" onClick={startEdit}>
+                编辑
+              </button>
+              <button className="link" onClick={() => onDelete(diary.id)}>
+                删除
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {editing ? (
+        <>
+          <textarea rows={4} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <div className="edit-foot">
+            {next && (
+              <span className="chip" style={{ color: EMOTION_COLOR[next.emotion] }}>
+                保存后：{EMOTION_LABEL[next.emotion]} · 强度 {next.intensity}
+              </span>
+            )}
+            <span className="hint">修改后会重新跑一次本地分析</span>
+          </div>
+        </>
+      ) : (
+        <p className="content">{diary.content}</p>
+      )}
+
+      {!editing && analysis && (analysis.keywords.length > 0 || analysis.triggers.length > 0) && (
+        <p className="keys">
+          {analysis.keywords.length > 0 && <>关键词：{analysis.keywords.join("、")}</>}
+          {analysis.keywords.length > 0 && analysis.triggers.length > 0 && " ｜ "}
+          {analysis.triggers.length > 0 && <>事件：{analysis.triggers.join("、")}</>}
+        </p>
+      )}
+    </article>
+  );
+}

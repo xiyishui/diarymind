@@ -23,6 +23,26 @@ const ZERO: Record<Emotion, number> = {
 };
 
 /**
+ * 事件抽取（简版）：以因果/伴随类线索词为锚点，向后取 2—6 个汉字。
+ * 正式版会换成模型抽取，这里先让“事件标签”这一维可用、可测。
+ */
+const STOP_WORDS =
+  /(所以|然后|因此|但是|不过|于是|而且|就|才|很|太|特别|非常|有点|一下|的时候|之后|以后|[，,。！!？?；;、\s])/;
+
+export function extractTriggers(text: string): string[] {
+  const out: string[] = [];
+  const re = /(?:因为|由于|跟|和|被)([\u4e00-\u9fa5]{2,6})/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    // 截到第一个停顿/虚词为止，避免把“加班所以很累”整段当成事件
+    const trigger = m[1].split(STOP_WORDS)[0].replace(/[的了着过]$/, "");
+    if (trigger.length >= 2 && !out.includes(trigger)) out.push(trigger);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+/**
  * 本地规则分析：词典匹配 + 否定修正 + 程度修正 + 取最高分。
  * 输出与 AI 结果同构，source 由调用方标记为 local。
  */
@@ -31,7 +51,6 @@ export function analyzeText(text: string): LocalAnalysis {
   const hitWords: string[] = [];
   let degreeUp = false;
   let degreeDown = false;
-  let negated = 0;
 
   let i = 0;
   while (i < text.length) {
@@ -51,9 +70,7 @@ export function analyzeText(text: string): LocalAnalysis {
     }
 
     const before = text.slice(Math.max(0, i - 3), i);
-    if (NEGATIONS.some((n) => before.includes(n))) {
-      negated += 1;
-    } else {
+    if (!NEGATIONS.some((n) => before.includes(n))) {
       scores[matched.emotion] += 1;
       if (!hitWords.includes(matched.word)) hitWords.push(matched.word);
       if (DEGREE_UP.some((d) => before.includes(d))) degreeUp = true;
@@ -62,32 +79,27 @@ export function analyzeText(text: string): LocalAnalysis {
     i += matched.word.length;
   }
 
-  const entries = Object.entries(scores) as Array<[Emotion, number]>;
-  entries.sort((a, b) => b[1] - a[1]);
+  const triggers = extractTriggers(text);
+  const entries = (Object.entries(scores) as Array<[Emotion, number]>).sort(
+    (a, b) => b[1] - a[1],
+  );
   const [topEmotion, topScore] = entries[0];
 
   // 没有任何命中：判为平静，置信度低
   if (topScore === 0) {
-    return {
-      emotion: "calm",
-      intensity: 2,
-      keywords: [],
-      triggers: [],
-      confidence: 0.5,
-    };
+    return { emotion: "calm", intensity: 2, keywords: [], triggers, confidence: 0.5 };
   }
 
   let intensity = 3;
   if (degreeUp) intensity += 1;
   if (degreeDown) intensity -= 1;
   if (topScore >= 4) intensity += 1;
-  intensity = Math.max(1, Math.min(5, intensity));
 
   return {
     emotion: topEmotion,
-    intensity,
+    intensity: Math.max(1, Math.min(5, intensity)),
     keywords: hitWords.slice(0, 3),
-    triggers: [],
+    triggers,
     confidence: 0.5,
   };
 }

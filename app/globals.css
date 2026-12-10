@@ -71,19 +71,28 @@ h2 {
   margin-bottom: 16px;
 }
 
-textarea {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px 14px;
+textarea,
+input[type="search"],
+input[type="date"],
+select {
   font: inherit;
   color: inherit;
   background: #fbfcfe;
-  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
   outline: none;
+  min-width: 0;
 }
 
-textarea:focus {
+textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+textarea:focus,
+input:focus,
+select:focus {
   border-color: #9db4d0;
   background: #fff;
 }
@@ -94,6 +103,7 @@ textarea:focus {
   justify-content: space-between;
   gap: 12px;
   margin-top: 12px;
+  flex-wrap: wrap;
 }
 
 .actions {
@@ -121,11 +131,21 @@ button.link {
   background: none;
   color: var(--mute);
   padding: 0;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 button.link:hover {
-  color: #b91c1c;
+  color: var(--accent);
+}
+
+button.link.strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+button.link:disabled {
+  color: #b8c0cb;
+  background: none;
 }
 
 .hint {
@@ -139,8 +159,58 @@ button.link:hover {
   border-radius: 999px;
   padding: 1px 10px;
   background: #fff;
+  white-space: nowrap;
 }
 
+/* ---------- 检索 ---------- */
+.search-card {
+  padding: 14px 20px 18px;
+}
+
+.search-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.search-head h2 {
+  margin-bottom: 10px;
+}
+
+.search-head .reset {
+  margin-left: 10px;
+}
+
+.search-grid {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) 152px 152px 108px 108px;
+  gap: 8px;
+  align-items: center;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.field span {
+  font-size: 12.5px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.field input {
+  width: 100%;
+}
+
+select {
+  padding: 10px 8px;
+  cursor: pointer;
+}
+
+/* ---------- 分布 ---------- */
 .stat-head {
   display: flex;
   align-items: baseline;
@@ -184,6 +254,7 @@ button.link:hover {
   text-align: right;
 }
 
+/* ---------- 列表 ---------- */
 .list {
   display: flex;
   flex-direction: column;
@@ -210,8 +281,11 @@ button.link:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.item-head .link {
+.item-actions {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .content {
@@ -226,6 +300,14 @@ button.link:hover {
   color: var(--mute);
 }
 
+.edit-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
 .empty {
   text-align: center;
   color: var(--mute);
@@ -237,4 +319,14 @@ button.link:hover {
   font-size: 12.5px;
   color: var(--mute);
   text-align: center;
+}
+
+@media (max-width: 680px) {
+  .search-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .search-grid > input[type="search"] {
+    grid-column: 1 / -1;
+  }
 }
