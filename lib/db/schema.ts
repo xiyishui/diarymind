@@ -1,19 +1,26 @@
 import Dexie, { type Table } from "dexie";
-import type { Analysis, Diary } from "@/lib/types";
+import type { Analysis, DiaryRow } from "@/lib/types";
+import type { VaultMeta } from "@/lib/crypto/vault";
 
 /**
  * 本地库：浏览器 IndexedDB，是系统的主存储。
- * 云端只做备份与多设备同步（第 2 周实现），因此这里不依赖任何网络。
+ * v2 起新增 `vault`（主密码盐与校验块），日记正文改为密文列。
  */
 export class DiaryDB extends Dexie {
-  diaries!: Table<Diary, string>;
+  diaries!: Table<DiaryRow, string>;
   analyses!: Table<Analysis, string>;
+  vault!: Table<VaultMeta, string>;
 
   constructor() {
     super("diarymind");
     this.version(1).stores({
       diaries: "id, entryDate, createdAt",
       analyses: "id, diaryId, createdAt, emotion",
+    });
+    this.version(2).stores({
+      diaries: "id, entryDate, createdAt",
+      analyses: "id, diaryId, createdAt, emotion",
+      vault: "id",
     });
   }
 }

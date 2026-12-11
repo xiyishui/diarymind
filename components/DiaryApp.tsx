@@ -6,14 +6,19 @@ import { analyzeText } from "@/lib/analysis/analyze";
 import {
   createDiary,
   deleteDiary,
+  encryptExistingDiaries,
+  getVaultMeta,
   listAnalyses,
   listDiaries,
+  saveVault,
   todayKey,
   updateDiary,
 } from "@/lib/db/repository";
+import { createVault, unlockVault, WrongPassphraseError } from "@/lib/crypto/vault";
 import { EMPTY_FILTERS, collectTriggers, filterDiaries, type Filters } from "@/lib/search";
 import { EMOTION_COLOR, EMOTION_LABEL, type Analysis, type Emotion } from "@/lib/types";
 import DiaryItem from "@/components/DiaryItem";
+import LockScreen from "@/components/LockScreen";
 import SearchBar from "@/components/SearchBar";
 
 const ORDER: Emotion[] = ["joy", "calm", "anxiety", "sadness", "anger", "fatigue"];
@@ -26,11 +31,61 @@ export default function DiaryApp() {
   if (!mounted) {
     return <p className="hint">正在打开本地库…</p>;
   }
-  return <DiaryHome />;
+  return <VaultGate />;
 }
 
-function DiaryHome() {
-  const diaries = useLiveQuery(() => listDiaries(), []) ?? [];
+/** 负责“有没有主密码、有没有解锁”这两件事 */
+function VaultGate() {
+  const vault = useLiveQuery(async () => (await getVaultMeta()) ?? null, []);
+  const [key, setKey] = useState<CryptoKey | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(passphrase: string) {
+    setBusy(true);
+    setError("");
+    try {
+      if (vault) {
+        setKey(await unlockVault(vault, passphrase));
+      } else {
+        const { meta, key: newKey } = await createVault(passphrase);
+        await saveVault(meta);
+        await encryptExistingDiaries(newKey);
+        setKey(newKey);
+      }
+    } catch (e) {
+      setError(
+        e instanceof WrongPassphraseError
+          ? "主密码不正确"
+          : e instanceof Error
+            ? e.message
+            : "操作失败，请重试",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (vault === undefined) {
+    return <p className="hint">正在读取密钥信息…</p>;
+  }
+
+  if (!key) {
+    return (
+      <LockScreen
+        mode={vault ? "unlock" : "create"}
+        busy={busy}
+        error={error}
+        onSubmit={handleSubmit}
+      />
+    );
+  }
+
+  return <DiaryHome encKey={key} onLock={() => setKey(null)} />;
+}
+
+function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }) {
+  const diaries = useLiveQuery(() => listDiaries(encKey), [encKey]) ?? [];
   const analyses = useLiveQuery(() => listAnalyses(), []) ?? [];
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
@@ -74,13 +129,17 @@ function DiaryHome() {
     setSaving(true);
     try {
       const result = analyzeText(text);
-      await createDiary(text, {
-        id: crypto.randomUUID(),
-        diaryId: "",
-        createdAt: Date.now(),
-        source: "local",
-        ...result,
-      });
+      await createDiary(
+        text,
+        {
+          id: crypto.randomUUID(),
+          diaryId: "",
+          createdAt: Date.now(),
+          source: "local",
+          ...result,
+        },
+        encKey,
+      );
       setDraft("");
     } finally {
       setSaving(false);
@@ -89,13 +148,18 @@ function DiaryHome() {
 
   async function handleEdit(id: string, content: string) {
     const result = analyzeText(content);
-    await updateDiary(id, content, {
-      id: crypto.randomUUID(),
-      diaryId: id,
-      createdAt: Date.now(),
-      source: "local",
-      ...result,
-    });
+    await updateDiary(
+      id,
+      content,
+      {
+        id: crypto.randomUUID(),
+        diaryId: id,
+        createdAt: Date.now(),
+        source: "local",
+        ...result,
+      },
+      encKey,
+    );
   }
 
   return (
@@ -105,7 +169,12 @@ function DiaryHome() {
           <h1>心迹 DiaryMind</h1>
           <p className="sub">本地优先 · 日记情感分析</p>
         </div>
-        <span className="badge">本地模式</span>
+        <div className="top-actions">
+          <span className="badge">本地模式 · 已加密</span>
+          <button className="link" onClick={onLock}>
+            锁定
+          </button>
+        </div>
       </header>
 
       <section className="card">
@@ -119,7 +188,7 @@ function DiaryHome() {
         />
         <div className="editor-foot">
           <span className="hint">
-            {draft.trim() ? `${draft.replace(/\s/g, "").length} 字` : "内容只存在这台设备上"}
+            {draft.trim() ? `${draft.replace(/\s/g, "").length} 字` : "保存后以密文写入本机"}
           </span>
           <div className="actions">
             {preview && (
@@ -189,7 +258,7 @@ function DiaryHome() {
       </section>
 
       <footer className="foot">
-        当前为本地规则分析（离线可用）；联网并开启 AI 后由大模型增强，失败自动回退。
+        正文以 AES-GCM 密文存放，密钥只在本机内存；联网并开启 AI 后由大模型增强，失败自动回退。
       </footer>
     </div>
   );

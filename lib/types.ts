@@ -25,7 +25,23 @@ export const EMOTION_COLOR: Record<Emotion, string> = {
   fatigue: "#6d28d9",
 };
 
-/** 一条日记 */
+/**
+ * 落库的日记行：正文以密文存放。
+ * `content` 仅在没有设置主密码之前存在（历史数据），设置后会被加密并清空。
+ */
+export interface DiaryRow {
+  id: string;
+  entryDate: string;
+  createdAt: number;
+  updatedAt: number;
+  wordCount: number;
+  contentCipher?: string;
+  contentIv?: string;
+  /** 兼容未加密的历史数据，迁移后应为 undefined */
+  content?: string;
+}
+
+/** 内存中的日记：正文已解密，只在解锁后存在于内存 */
 export interface Diary {
   id: string;
   content: string;
