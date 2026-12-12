@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { analyzeText } from "@/lib/analysis/analyze";
 import {
+  addAnalysisForDiary,
   createDiary,
   deleteDiary,
   encryptExistingDiaries,
@@ -15,6 +16,7 @@ import {
   updateDiary,
 } from "@/lib/db/repository";
 import { createVault, unlockVault, WrongPassphraseError } from "@/lib/crypto/vault";
+import { analyzeWithAI } from "@/lib/ai/client";
 import { EMPTY_FILTERS, collectTriggers, filterDiaries, type Filters } from "@/lib/search";
 import { EMOTION_COLOR, EMOTION_LABEL, type Analysis, type Emotion } from "@/lib/types";
 import DiaryItem from "@/components/DiaryItem";
@@ -90,6 +92,7 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [notice, setNotice] = useState("");
 
   /** 每篇日记取最新一次分析 */
   const latest = useMemo(() => {
@@ -159,6 +162,33 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
         ...result,
       },
       encKey,
+    );
+  }
+
+  /** AI 增强：成功则追加一条 source=ai 的分析；失败保留本地结果并提示基础模式 */
+  async function handleEnhance(id: string, content: string) {
+    setNotice("");
+    const outcome = await analyzeWithAI(content);
+    if (outcome.kind === "degraded") {
+      setNotice(`AI 未启用或失败：${outcome.reason}。已保留本地规则结果，当前为基础模式。`);
+      return;
+    }
+    const r = outcome.result;
+    await addAnalysisForDiary(id, {
+      id: crypto.randomUUID(),
+      diaryId: id,
+      createdAt: Date.now(),
+      source: "ai",
+      emotion: r.emotion,
+      intensity: r.intensity,
+      keywords: [],
+      triggers: r.triggers,
+      confidence: r.confidence,
+    });
+    setNotice(
+      `AI 分析完成（${outcome.meta.model}，${Math.round(outcome.meta.latencyMs / 100) / 10} s）${
+        r.evidence ? `，依据：“${r.evidence}”` : ""
+      }`,
     );
   }
 
@@ -239,6 +269,8 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
         </section>
       )}
 
+      {notice && <p className="notice">{notice}</p>}
+
       <section className="list">
         {stats.total === 0 && (
           <p className="empty">还没有日记。写下第一句，就会在这里看到它和它的情绪。</p>
@@ -253,6 +285,7 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
             analysis={latest.get(d.id)}
             onSave={handleEdit}
             onDelete={deleteDiary}
+            onEnhance={handleEnhance}
           />
         ))}
       </section>

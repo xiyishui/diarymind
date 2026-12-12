@@ -15,8 +15,9 @@
 - [x] 单元测试 28 条（规则引擎 / 筛选 / 加解密）
 - [x] 评估集标注手册与模板（`docs/annotation/`）
 - [x] **主密码与加密**：PBKDF2（310000 次）派生主密钥，正文以 AES-GCM 密文落库，支持锁定/解锁与历史数据迁移
-- [ ] 登录、云端同步（第 2 周）
-- [ ] AI 网关与降级（第 3 周）
+- [x] **AI 网关**：BFF 路由 + 输出 Schema 校验 + 一次修复重试 + 超时/格式异常降级；服务端二次脱敏与隐私拦截
+- [ ] 登录、云端同步
+- [ ] 情绪建议与看板
 
 ## 运行
 
@@ -30,6 +31,17 @@ npm run build   # 类型检查 + 构建
 首次打开会让你**设置主密码**（至少 6 位），之后每次进入需要解锁。
 之前存的明文日记会在设置密码时自动加密并清空明文。
 
+### 启用 AI（可选）
+
+不配密钥也能用：点「AI 增强」会提示未配置，并保留本地规则结果（基础模式）。
+
+```bash
+cp .env.example .env.local
+# 编辑 .env.local，填入 AI_API_KEY
+```
+
+改完重启 `npm run dev`。没配 `AI_API_KEY` 时接口返回 `AI_NOT_CONFIGURED`，前端自动降级。
+
 ## 目录
 
 ```
@@ -41,11 +53,17 @@ components/
   DiaryItem.tsx            单条日记（含行内编辑）
 lib/
   crypto/vault.ts          PBKDF2 派生、AES-GCM 加解密、校验块
+  ai/schema.ts             模型输出的字段校验与证据核对
+  ai/prompt.ts             提示词（角色/任务/示例/约束）
+  ai/config.ts             模型接入配置（环境变量）
+  ai/client.ts             客户端调用与降级
+  privacy/redact.ts        手机号/证件/邮箱/链接脱敏
   db/schema.ts             Dexie 表结构（v2 增加 vault）
   db/repository.ts         增删改查（先加密再开事务）
   analysis/                词典与规则引擎
   search.ts                四维筛选（纯函数）
   types.ts                 DiaryRow（密文行）/ Diary（内存明文）
+app/api/ai/analyze/route.ts  AI 网关：校验、限流位、调用、重试、降级
 tests/                     单元测试
 docs/annotation/           评估集标注手册与模板
 ```

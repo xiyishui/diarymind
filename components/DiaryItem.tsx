@@ -9,12 +9,14 @@ interface Props {
   analysis?: Analysis;
   onSave: (id: string, content: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onEnhance?: (id: string, content: string) => Promise<void>;
 }
 
-export default function DiaryItem({ diary, analysis, onSave, onDelete }: Props) {
+export default function DiaryItem({ diary, analysis, onSave, onDelete, onEnhance }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(diary.content);
   const [busy, setBusy] = useState(false);
+  const [enhancing, setEnhancing] = useState(false);
 
   function startEdit() {
     setDraft(diary.content);
@@ -38,16 +40,30 @@ export default function DiaryItem({ diary, analysis, onSave, onDelete }: Props) 
     }
   }
 
+  async function enhance() {
+    if (!onEnhance || enhancing) return;
+    setEnhancing(true);
+    try {
+      await onEnhance(diary.id, diary.content);
+    } finally {
+      setEnhancing(false);
+    }
+  }
+
   const next = editing && draft.trim() ? analyzeText(draft) : null;
+  const isAI = analysis?.source === "ai";
 
   return (
     <article className="item">
       <div className="item-head">
         <span className="date">{diary.entryDate}</span>
         {analysis && (
-          <span className="chip" style={{ color: EMOTION_COLOR[analysis.emotion] }}>
-            {EMOTION_LABEL[analysis.emotion]} · {analysis.intensity}
-          </span>
+          <>
+            <span className="chip" style={{ color: EMOTION_COLOR[analysis.emotion] }}>
+              {EMOTION_LABEL[analysis.emotion]} · {analysis.intensity}
+            </span>
+            <span className={isAI ? "tag tag-ai" : "tag"}>{isAI ? "AI" : "本地"}</span>
+          </>
         )}
         <div className="item-actions">
           {editing ? (
@@ -61,6 +77,11 @@ export default function DiaryItem({ diary, analysis, onSave, onDelete }: Props) 
             </>
           ) : (
             <>
+              {onEnhance && !isAI && (
+                <button className="link" onClick={enhance} disabled={enhancing}>
+                  {enhancing ? "AI 分析中…" : "AI 增强"}
+                </button>
+              )}
               <button className="link" onClick={startEdit}>
                 编辑
               </button>

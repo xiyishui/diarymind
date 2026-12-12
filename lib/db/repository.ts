@@ -95,6 +95,11 @@ export function listAnalyses(): Promise<Analysis[]> {
   return getDB().analyses.toArray();
 }
 
+/** 追加一次分析结果（当前用于 AI 增强，与本地结果并存） */
+export async function addAnalysisForDiary(diaryId: string, analysis: Analysis): Promise<void> {
+  await getDB().analyses.add({ ...analysis, diaryId });
+}
+
 export async function countAll(): Promise<number> {
   return getDB().diaries.count();
 }
