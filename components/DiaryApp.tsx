@@ -18,10 +18,13 @@ import {
 import { createVault, unlockVault, WrongPassphraseError } from "@/lib/crypto/vault";
 import { analyzeWithAI } from "@/lib/ai/client";
 import { EMPTY_FILTERS, collectTriggers, filterDiaries, type Filters } from "@/lib/search";
+import { dailySeries, monthGrid } from "@/lib/aggregate";
 import { EMOTION_COLOR, EMOTION_LABEL, type Analysis, type Emotion } from "@/lib/types";
 import DiaryItem from "@/components/DiaryItem";
+import Heatmap from "@/components/Heatmap";
 import LockScreen from "@/components/LockScreen";
 import SearchBar from "@/components/SearchBar";
+import TrendChart from "@/components/TrendChart";
 
 const ORDER: Emotion[] = ["joy", "calm", "anxiety", "sadness", "anger", "fatigue"];
 
@@ -106,6 +109,11 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
 
   const triggers = useMemo(() => collectTriggers(analyses), [analyses]);
   const visible = useMemo(() => filterDiaries(diaries, latest, filters), [diaries, latest, filters]);
+  const series = useMemo(() => dailySeries(diaries, latest, 14), [diaries, latest]);
+  const grid = useMemo(() => {
+    const now = new Date();
+    return monthGrid(now.getFullYear(), now.getMonth(), diaries, latest);
+  }, [diaries, latest]);
 
   const today = todayKey();
   const stats = useMemo(() => {
@@ -183,6 +191,7 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
       intensity: r.intensity,
       keywords: [],
       triggers: r.triggers,
+      riskLevel: r.riskLevel,
       confidence: r.confidence,
     });
     setNotice(
@@ -240,6 +249,17 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
         total={stats.total}
         shown={visible.length}
       />
+
+      {stats.total > 0 && (
+        <section className="card">
+          <div className="stat-head">
+            <h2>情绪看板</h2>
+            <span className="hint">柱高为当天平均强度，颜色为主导情绪</span>
+          </div>
+          <TrendChart points={series} />
+          <Heatmap grid={grid} />
+        </section>
+      )}
 
       {stats.total > 0 && (
         <section className="card">

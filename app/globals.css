@@ -426,6 +426,124 @@ select {
   color: #7a5b1e;
 }
 
+/* ---------- 情绪看板 ---------- */
+.trend {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 116px;
+  margin: 10px 0 16px;
+}
+
+.trend-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+
+.trend-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: #f6f8fb;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.trend-bar {
+  width: 100%;
+  border-radius: 3px;
+  transition: height 0.25s ease;
+}
+
+.trend-label {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.heat {
+  margin-top: 4px;
+}
+
+.heat-head {
+  font-size: 12.5px;
+  color: var(--mute);
+  margin-bottom: 6px;
+}
+
+.heat-week,
+.heat-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.heat-week {
+  margin-bottom: 4px;
+}
+
+.heat-weekday {
+  text-align: center;
+  font-size: 11px;
+  color: var(--mute);
+}
+
+.heat-cell {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  border-radius: 5px;
+  background: #eef2f7;
+  color: var(--mute);
+}
+
+.heat-cell.empty {
+  background: #f7f9fc;
+}
+
+.heat-cell.blank {
+  background: transparent;
+}
+
+/* ---------- 情绪建议 ---------- */
+.suggests {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f7faf9;
+  border: 1px solid #e2ece8;
+}
+
+.suggests.risk {
+  background: #fff4f3;
+  border-color: #f3d3cf;
+}
+
+.suggests-title {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #a03b32;
+}
+
+.suggests ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.suggests li {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #33414f;
+}
+
 @media (max-width: 680px) {
   .search-grid {
     grid-template-columns: 1fr 1fr;

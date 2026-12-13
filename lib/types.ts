@@ -25,6 +25,9 @@ export const EMOTION_COLOR: Record<Emotion, string> = {
   fatigue: "#6d28d9",
 };
 
+/** 风险等级：none 正常 / watch 值得留意 / high 需要立即支持 */
+export type RiskLevel = "none" | "watch" | "high";
+
 /**
  * 落库的日记行：正文以密文存放。
  * `content` 仅在没有设置主密码之前存在（历史数据），设置后会被加密并清空。
@@ -63,5 +66,7 @@ export interface Analysis {
   triggers: string[];
   source: "local" | "ai";
   confidence: number;
+  /** AI 或规则给出的风险等级；历史数据可能没有 */
+  riskLevel?: RiskLevel;
   createdAt: number;
 }

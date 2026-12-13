@@ -1,4 +1,5 @@
 import { DEGREE_DOWN, DEGREE_UP, LEXICON, NEGATIONS } from "./lexicon";
+import { detectRisk } from "./risk";
 import type { Analysis, Emotion } from "@/lib/types";
 
 type Candidate = { word: string; emotion: Emotion };
@@ -80,6 +81,7 @@ export function analyzeText(text: string): LocalAnalysis {
   }
 
   const triggers = extractTriggers(text);
+  const riskLevel = detectRisk(text);
   const entries = (Object.entries(scores) as Array<[Emotion, number]>).sort(
     (a, b) => b[1] - a[1],
   );
@@ -87,7 +89,7 @@ export function analyzeText(text: string): LocalAnalysis {
 
   // 没有任何命中：判为平静，置信度低
   if (topScore === 0) {
-    return { emotion: "calm", intensity: 2, keywords: [], triggers, confidence: 0.5 };
+    return { emotion: "calm", intensity: 2, keywords: [], triggers, riskLevel, confidence: 0.5 };
   }
 
   let intensity = 3;
@@ -100,6 +102,7 @@ export function analyzeText(text: string): LocalAnalysis {
     intensity: Math.max(1, Math.min(5, intensity)),
     keywords: hitWords.slice(0, 3),
     triggers,
+    riskLevel,
     confidence: 0.5,
   };
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { analyzeText } from "@/lib/analysis/analyze";
+import { generateSuggestions } from "@/lib/suggestion/generate";
 import { EMOTION_COLOR, EMOTION_LABEL, type Analysis, type Diary } from "@/lib/types";
 
 interface Props {
@@ -52,6 +53,14 @@ export default function DiaryItem({ diary, analysis, onSave, onDelete, onEnhance
 
   const next = editing && draft.trim() ? analyzeText(draft) : null;
   const isAI = analysis?.source === "ai";
+  const isRisk = analysis?.riskLevel === "high";
+  const suggestions = analysis
+    ? generateSuggestions({
+        emotion: analysis.emotion,
+        intensity: analysis.intensity,
+        riskLevel: analysis.riskLevel,
+      })
+    : [];
 
   return (
     <article className="item">
@@ -115,6 +124,17 @@ export default function DiaryItem({ diary, analysis, onSave, onDelete, onEnhance
           {analysis.keywords.length > 0 && analysis.triggers.length > 0 && " ｜ "}
           {analysis.triggers.length > 0 && <>事件：{analysis.triggers.join("、")}</>}
         </p>
+      )}
+
+      {!editing && suggestions.length > 0 && (
+        <div className={isRisk ? "suggests risk" : "suggests"}>
+          {isRisk && <p className="suggests-title">如果你现在很难受</p>}
+          <ul>
+            {suggestions.map((s) => (
+              <li key={s.text}>{s.text}</li>
+            ))}
+          </ul>
+        </div>
       )}
     </article>
   );
