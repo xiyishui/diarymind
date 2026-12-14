@@ -312,6 +312,10 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
 
       <footer className="foot">
         正文以 AES-GCM 密文存放，密钥只在本机内存；联网并开启 AI 后由大模型增强，失败自动回退。
+        {" · "}
+        <a className="link" href="/annotate">
+          评估集标注
+        </a>
       </footer>
     </div>
   );

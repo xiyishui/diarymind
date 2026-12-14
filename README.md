@@ -19,6 +19,7 @@
 - [x] **情绪建议**：六类模板 + 高风险求助路径（12356 / 120）+ 诊断与用药表述过滤
 - [x] **情绪看板**：近 14 天趋势柱状图（柱高=平均强度、颜色=主导情绪）+ 当月日历热力图
 - [x] **风险识别**：规则层关键词兜底，否定语境不误报，高风险只给求助信息不做分析
+- [x] **评估集标注台**（`/annotate`）：粘贴/导入 CSV → 逐条标注 → 自动保存 → 导出 CSV
 - [ ] 登录、云端同步
 - [ ] 建议接入模型（当前为本地模板）
 
@@ -30,6 +31,8 @@ npm run dev     # http://localhost:3000
 npm test        # 单元测试
 npm run build   # 类型检查 + 构建
 ```
+
+标注台：<http://localhost:3000/annotate>（快捷键 1—6 选情绪、`s` 保存并下一条、`j`/`k` 翻页）
 
 首次打开会让你**设置主密码**（至少 6 位），之后每次进入需要解锁。
 之前存的明文日记会在设置密码时自动加密并清空明文。
@@ -62,6 +65,8 @@ lib/
   ai/client.ts             客户端调用与降级
   suggestion/generate.ts   六类建议模板、高风险回应与安全过滤
   aggregate.ts             趋势序列与日历格聚合（纯函数）
+  eval/csv.ts              CSV 解析/生成、字段映射（纯函数）
+  eval/quota.ts            标注进度与各类配额
   privacy/redact.ts        手机号/证件/邮箱/链接脱敏
   db/schema.ts             Dexie 表结构（v2 增加 vault）
   db/repository.ts         增删改查（先加密再开事务）
@@ -69,6 +74,7 @@ lib/
   search.ts                四维筛选（纯函数）
   types.ts                 DiaryRow（密文行）/ Diary（内存明文）
 app/api/ai/analyze/route.ts  AI 网关：校验、限流位、调用、重试、降级
+app/annotate/page.tsx        评估集标注台页面
 tests/                     单元测试
 docs/annotation/           评估集标注手册与模板
 ```

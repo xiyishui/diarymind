@@ -544,6 +544,117 @@ select {
   color: #33414f;
 }
 
+/* ---------- 评估集标注 ---------- */
+.quota {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.quota-item {
+  font-size: 12.5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 10px;
+  background: #fff;
+}
+
+.anno-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.anno-text {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: #fbfcfe;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.anno-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.anno-label {
+  width: 48px;
+  flex: none;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.anno-row input {
+  flex: 1;
+}
+
+.anno-row select {
+  min-width: 130px;
+}
+
+.anno-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.anno-btns button {
+  background: #fff;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.anno-btns button.on {
+  border-width: 2px;
+  border-color: currentColor;
+  font-weight: 600;
+  padding: 5px 11px;
+}
+
+.anno-btns .num.on {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.anno-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.btn-ghost {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost:hover {
+  background: #f6f8fb;
+}
+
+.btn-ghost:disabled {
+  background: #f6f8fb;
+  color: #b8c0cb;
+}
+
 @media (max-width: 680px) {
   .search-grid {
     grid-template-columns: 1fr 1fr;

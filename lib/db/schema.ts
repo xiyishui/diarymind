@@ -1,6 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type { Analysis, DiaryRow } from "@/lib/types";
 import type { VaultMeta } from "@/lib/crypto/vault";
+import type { EvalItem } from "@/lib/eval/csv";
 
 /**
  * 本地库：浏览器 IndexedDB，是系统的主存储。
@@ -10,6 +11,7 @@ export class DiaryDB extends Dexie {
   diaries!: Table<DiaryRow, string>;
   analyses!: Table<Analysis, string>;
   vault!: Table<VaultMeta, string>;
+  evals!: Table<EvalItem, string>;
 
   constructor() {
     super("diarymind");
@@ -21,6 +23,12 @@ export class DiaryDB extends Dexie {
       diaries: "id, entryDate, createdAt",
       analyses: "id, diaryId, createdAt, emotion",
       vault: "id",
+    });
+    this.version(3).stores({
+      diaries: "id, entryDate, createdAt",
+      analyses: "id, diaryId, createdAt, emotion",
+      vault: "id",
+      evals: "id, createdAt",
     });
   }
 }
