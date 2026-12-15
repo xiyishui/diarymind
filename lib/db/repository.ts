@@ -170,3 +170,50 @@ export async function deleteDiary(id: string) {
     await db.diaries.delete(id);
   });
 }
+
+/**
+ * 从备份恢复：正文重新加密后写入，按 id 覆盖（同一条日记以备份为准）。
+ * 不涉及主密码本身，所以恢复前必须已经解锁。
+ */
+export async function restoreBackup(
+  diaries: Diary[],
+  analyses: Analysis[],
+  key: CryptoKey,
+): Promise<{ diaries: number; analyses: number }> {
+  const db = getDB();
+  const now = Date.now();
+  const rows: DiaryRow[] = [];
+
+  for (const d of diaries) {
+    const sealed = await sealText(key, d.content);
+    rows.push({
+      id: d.id,
+      entryDate: d.entryDate,
+      createdAt: d.createdAt ?? now,
+      updatedAt: now,
+      wordCount: countWords(d.content),
+      contentCipher: sealed.cipher,
+      contentIv: sealed.iv,
+    });
+  }
+
+  await db.transaction("rw", db.diaries, db.analyses, async () => {
+    await db.diaries.bulkPut(rows);
+    if (analyses.length > 0) await db.analyses.bulkPut(analyses);
+  });
+
+  return { diaries: rows.length, analyses: analyses.length };
+}
+
+/**
+ * 清空全部数据：日记、分析、主密码一起删除（“彻底删除”）。
+ * 评估集标注台的数据在另一张表，不受影响。
+ */
+export async function clearAllData(): Promise<void> {
+  const db = getDB();
+  await db.transaction("rw", db.diaries, db.analyses, db.vault, async () => {
+    await db.diaries.clear();
+    await db.analyses.clear();
+    await db.vault.clear();
+  });
+}

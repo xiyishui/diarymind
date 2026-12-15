@@ -1,22 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { analyzeText } from "@/lib/analysis/analyze";
 import {
   addAnalysisForDiary,
+  clearAllData,
   createDiary,
   deleteDiary,
   encryptExistingDiaries,
   getVaultMeta,
   listAnalyses,
   listDiaries,
+  restoreBackup,
   saveVault,
   todayKey,
   updateDiary,
 } from "@/lib/db/repository";
 import { createVault, unlockVault, WrongPassphraseError } from "@/lib/crypto/vault";
 import { analyzeWithAI } from "@/lib/ai/client";
+import { backupFileName, buildBackup, parseBackup, toMarkdown } from "@/lib/export/backup";
 import { EMPTY_FILTERS, collectTriggers, filterDiaries, type Filters } from "@/lib/search";
 import { dailySeries, monthGrid } from "@/lib/aggregate";
 import { EMOTION_COLOR, EMOTION_LABEL, type Analysis, type Emotion } from "@/lib/types";
@@ -96,6 +99,7 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
   const [saving, setSaving] = useState(false);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [notice, setNotice] = useState("");
+  const backupRef = useRef<HTMLInputElement>(null);
 
   /** 每篇日记取最新一次分析 */
   const latest = useMemo(() => {
@@ -199,6 +203,48 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
         r.evidence ? `，依据：“${r.evidence}”` : ""
       }`,
     );
+  }
+
+  function downloadFile(name: string, content: string, type: string) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleExportJson() {
+    const data = buildBackup(diaries, analyses);
+    downloadFile(backupFileName(), JSON.stringify(data, null, 2), "application/json");
+    setNotice("已导出 JSON 备份（明文，请妥善保管）");
+  }
+
+  function handleExportMarkdown() {
+    const name = backupFileName().replace(/\.json$/, ".md");
+    downloadFile(name, toMarkdown(diaries, analyses), "text/markdown");
+    setNotice("已导出 Markdown（明文，请妥善保管）");
+  }
+
+  async function handleImportBackup(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const backup = parseBackup(text);
+      const r = await restoreBackup(backup.diaries, backup.analyses, encKey);
+      setNotice(`已从备份恢复 ${r.diaries} 篇日记、${r.analyses} 条分析`);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "导入失败");
+    }
+  }
+
+  async function handleClearAll() {
+    if (!window.confirm("将删除全部日记与分析，并清除主密码。确定继续？")) return;
+    if (!window.confirm("此操作不可恢复。再确认一次：删除全部数据？")) return;
+    await clearAllData();
+    window.location.reload();
   }
 
   return (
@@ -308,6 +354,37 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
             onEnhance={handleEnhance}
           />
         ))}
+      </section>
+
+      <section className="card">
+        <div className="stat-head">
+          <h2>数据与备份</h2>
+          <span className="hint">导出的文件为明文，请妥善保管</span>
+        </div>
+        <div className="actions backup-actions">
+          <button onClick={handleExportJson} disabled={stats.total === 0}>
+            导出 JSON
+          </button>
+          <button className="btn-ghost" onClick={handleExportMarkdown} disabled={stats.total === 0}>
+            导出 Markdown
+          </button>
+          <input
+            ref={backupRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(e) => {
+              void handleImportBackup(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          <button className="btn-ghost" onClick={() => backupRef.current?.click()}>
+            从备份恢复
+          </button>
+          <button className="btn-ghost danger" onClick={handleClearAll}>
+            清空全部数据
+          </button>
+        </div>
       </section>
 
       <footer className="foot">

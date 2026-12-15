@@ -655,6 +655,20 @@ select {
   color: #b8c0cb;
 }
 
+.backup-actions {
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-ghost.danger {
+  color: #b91c1c;
+  border-color: #f3d3cf;
+}
+
+.btn-ghost.danger:hover {
+  background: #fff4f3;
+}
+
 @media (max-width: 680px) {
   .search-grid {
     grid-template-columns: 1fr 1fr;
