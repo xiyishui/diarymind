@@ -54,6 +54,16 @@ describe("导入", () => {
     expect(items[0].emotion).toBeUndefined();
   });
 
+  it("兼容外部数据集的列名（日记正文 / 情绪标签）", () => {
+    const csv = "编号,情绪标签,日记正文,字数（含标点）\n001,喜悦,今天很开心，晒了太阳。,12\n";
+    const { items } = importCsv(csv);
+    expect(items).toHaveLength(1);
+    expect(items[0].text).toBe("今天很开心，晒了太阳。");
+    expect(items[0].emotion).toBe("joy");
+    // 外部数据只有情绪标签、没有强度，导入后仍算“未标完”
+    expect(items[0].done).toBe(false);
+  });
+
   it("空内容返回空结果", () => {
     expect(importCsv("").items).toHaveLength(0);
   });

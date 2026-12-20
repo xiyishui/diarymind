@@ -107,19 +107,27 @@ export function importCsv(text: string): { items: EvalItem[]; errors: string[] }
   if (rows.length === 0) return { items: [], errors: ["文件是空的"] };
 
   const first = rows[0];
-  const hasHeader = first.includes("正文");
-  const header = hasHeader ? first : null;
+  // 同时兼容本项目的模板列名与外部数据集的列名（如“日记正文”“情绪标签”）
+  const hasHeader = first.some((h) => ["正文", "日记正文"].includes(h.trim()));
+  const header = hasHeader ? first.map((h) => h.trim()) : null;
   const body = hasHeader ? rows.slice(1) : rows;
-  const col = (name: string): number => (header ? header.indexOf(name) : -1);
+  const col = (...names: string[]): number => {
+    if (!header) return -1;
+    for (const name of names) {
+      const i = header.indexOf(name);
+      if (i >= 0) return i;
+    }
+    return -1;
+  };
 
   const iId = col("编号");
-  const iText = col("正文");
+  const iText = col("正文", "日记正文");
   const iDate = col("日期");
   const iSource = col("来源");
-  const iEmotion = col("主情绪");
-  const iIntensity = col("强度");
-  const iTriggers = col("事件标签");
-  const iRisk = col("风险等级");
+  const iEmotion = col("主情绪", "情绪标签");
+  const iIntensity = col("强度", "强度（1-5）", "强度(1-5)");
+  const iTriggers = col("事件标签", "事件");
+  const iRisk = col("风险等级", "风险");
   const iAnnotator = col("标注人");
   const iReviewer = col("复核人");
   const iNote = col("备注");
@@ -167,7 +175,8 @@ export function importCsv(text: string): { items: EvalItem[]; errors: string[] }
       annotator: (header && iAnnotator >= 0 ? row[iAnnotator] : "")?.trim() || undefined,
       reviewer: (header && iReviewer >= 0 ? row[iReviewer] : "")?.trim() || undefined,
       note: (header && iNote >= 0 ? row[iNote] : "")?.trim() || undefined,
-      done: Boolean(emotion),
+      // 只有情绪和强度都标了才算“已标注”，只带情绪标签的外部数据还需要补强度
+      done: Boolean(emotion && intensity),
       createdAt: Date.now(),
     });
   });
