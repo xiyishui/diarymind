@@ -165,9 +165,11 @@ export async function updateDiary(
 
 export async function deleteDiary(id: string) {
   const db = getDB();
-  await db.transaction("rw", db.diaries, db.analyses, async () => {
+  await db.transaction("rw", db.diaries, db.analyses, db.tombstones, async () => {
     await db.analyses.where("diaryId").equals(id).delete();
     await db.diaries.delete(id);
+    // 记一条删除标记，云同步时上传，保证其他设备也删掉
+    await db.tombstones.put({ id, diaryId: id, deletedAt: Date.now() });
   });
 }
 
@@ -211,9 +213,10 @@ export async function restoreBackup(
  */
 export async function clearAllData(): Promise<void> {
   const db = getDB();
-  await db.transaction("rw", db.diaries, db.analyses, db.vault, async () => {
+  await db.transaction("rw", db.diaries, db.analyses, db.vault, db.tombstones, async () => {
     await db.diaries.clear();
     await db.analyses.clear();
     await db.vault.clear();
+    await db.tombstones.clear();
   });
 }

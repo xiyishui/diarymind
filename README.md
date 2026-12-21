@@ -12,7 +12,7 @@
 - [x] 列表、删除、情绪分布条、输入时预判
 - [x] 编辑：改完正文自动重跑分析，旧结果被替换
 - [x] 四维检索：正文关键词 / 日期区间 / 情绪类别 / 事件标签
-- [x] 单元测试 28 条（规则引擎 / 筛选 / 加解密）
+- [x] 单元测试（规则引擎 / 筛选 / 加解密 / AI 输出校验 / 建议 / 看板聚合 / 标注 CSV / 备份 / 同步合并）
 - [x] 评估集标注手册与模板（`docs/annotation/`）
 - [x] **主密码与加密**：PBKDF2（310000 次）派生主密钥，正文以 AES-GCM 密文落库，支持锁定/解锁与历史数据迁移
 - [x] **AI 网关**：BFF 路由 + 输出 Schema 校验 + 一次修复重试 + 超时/格式异常降级；服务端二次脱敏与隐私拦截
@@ -21,7 +21,7 @@
 - [x] **风险识别**：规则层关键词兜底，否定语境不误报，高风险只给求助信息不做分析
 - [x] **评估集标注台**（`/annotate`）：粘贴/导入 CSV → 逐条标注 → 自动保存 → 导出 CSV
 - [x] **数据导出与恢复**：JSON / Markdown 备份、从备份恢复、清空全部数据（FR-11）
-- [ ] 登录、云端同步
+- [x] **云同步**（Supabase）：邮箱注册/登录、正文与分析密文上行、增量合并、删除标记、新设备用主密码恢复
 - [ ] 建议接入模型（当前为本地模板）
 
 ## 运行
@@ -49,6 +49,22 @@ cp .env.example .env.local
 
 改完重启 `npm run dev`。没配 `AI_API_KEY` 时接口返回 `AI_NOT_CONFIGURED`，前端自动降级。
 
+### 启用云同步（可选）
+
+1. 在 <https://supabase.com> 建一个免费项目；
+2. 项目 → SQL Editor → 粘贴执行 [`docs/supabase/schema.sql`](docs/supabase/schema.sql)（建 4 张表 + RLS）；
+3. 项目 → Settings → API，把 URL 与 anon public key 填进 `.env.local`：
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://你的项目.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+```
+
+4. 重启 `npm run dev`。解锁后在「云同步」面板注册/登录，点「立即同步」。
+
+云端只存密文（正文 AES-GCM 密文、分析结果加密 JSON、主密码盐与校验块），无法读取内容。
+新设备在锁屏页点「已有云端备份？从云端恢复」，用同一账号 + 同一主密码即可解密恢复。
+
 ## 目录
 
 ```
@@ -68,6 +84,9 @@ lib/
   aggregate.ts             趋势序列与日历格聚合（纯函数）
   eval/csv.ts              CSV 解析/生成、字段映射（纯函数）
   eval/quota.ts            标注进度与各类配额
+  sync/supabase.ts         Supabase Auth 会话与 PostgREST 请求
+  sync/sync.ts             上传/拉取/合并（先加密再上行）
+  sync/merge.ts            云端行 → 本地行、冲突判定（纯函数）
   privacy/redact.ts        手机号/证件/邮箱/链接脱敏
   db/schema.ts             Dexie 表结构（v2 增加 vault）
   db/repository.ts         增删改查（先加密再开事务）
@@ -78,6 +97,7 @@ app/api/ai/analyze/route.ts  AI 网关：校验、限流位、调用、重试、
 app/annotate/page.tsx        评估集标注台页面
 tests/                     单元测试
 docs/annotation/           评估集标注手册与模板
+docs/supabase/schema.sql   云同步表结构与 RLS
 ```
 
 ## 加密设计（对齐《开发文档》4.1.2 / 4.7.1）
@@ -92,5 +112,5 @@ docs/annotation/           评估集标注手册与模板
 
 ## 隐私
 
-当前没有任何网络请求。下一步接上云端同步后，上传的仍是这段密文，
+默认只在本机；开启 AI 时正文经脱敏后发往模型；开启云同步后上传的仍是密文，
 服务端与管理员都无法解密。

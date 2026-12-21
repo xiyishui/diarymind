@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Analysis, DiaryRow } from "@/lib/types";
+import type { Analysis, DiaryRow, Tombstone } from "@/lib/types";
 import type { VaultMeta } from "@/lib/crypto/vault";
 import type { EvalItem } from "@/lib/eval/csv";
 
@@ -12,6 +12,7 @@ export class DiaryDB extends Dexie {
   analyses!: Table<Analysis, string>;
   vault!: Table<VaultMeta, string>;
   evals!: Table<EvalItem, string>;
+  tombstones!: Table<Tombstone, string>;
 
   constructor() {
     super("diarymind");
@@ -29,6 +30,13 @@ export class DiaryDB extends Dexie {
       analyses: "id, diaryId, createdAt, emotion",
       vault: "id",
       evals: "id, createdAt",
+    });
+    this.version(4).stores({
+      diaries: "id, entryDate, createdAt",
+      analyses: "id, diaryId, createdAt, emotion",
+      vault: "id",
+      evals: "id, createdAt",
+      tombstones: "id, deletedAt",
     });
   }
 }

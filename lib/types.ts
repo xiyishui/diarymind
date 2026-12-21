@@ -70,3 +70,11 @@ export interface Analysis {
   riskLevel?: RiskLevel;
   createdAt: number;
 }
+
+/** 本地软删除标记：同步时上传，保证多设备删除一致 */
+export interface Tombstone {
+  /** 日记 id */
+  id: string;
+  diaryId: string;
+  deletedAt: number;
+}

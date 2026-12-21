@@ -20,6 +20,8 @@ import {
 import { createVault, unlockVault, WrongPassphraseError } from "@/lib/crypto/vault";
 import { analyzeWithAI } from "@/lib/ai/client";
 import { backupFileName, buildBackup, parseBackup, toMarkdown } from "@/lib/export/backup";
+import { fetchRemoteVault, pullAll } from "@/lib/sync/sync";
+import { getSupabaseConfig, saveSession, signIn } from "@/lib/sync/supabase";
 import { EMPTY_FILTERS, collectTriggers, filterDiaries, type Filters } from "@/lib/search";
 import { dailySeries, monthGrid } from "@/lib/aggregate";
 import { EMOTION_COLOR, EMOTION_LABEL, type Analysis, type Emotion } from "@/lib/types";
@@ -27,6 +29,7 @@ import DiaryItem from "@/components/DiaryItem";
 import Heatmap from "@/components/Heatmap";
 import LockScreen from "@/components/LockScreen";
 import SearchBar from "@/components/SearchBar";
+import SyncPanel from "@/components/SyncPanel";
 import TrendChart from "@/components/TrendChart";
 
 const ORDER: Emotion[] = ["joy", "calm", "anxiety", "sadness", "anger", "fatigue"];
@@ -74,6 +77,30 @@ function VaultGate() {
     }
   }
 
+  /** 新设备恢复：云端账号登录 → 取回盐与校验块 → 用主密码派生密钥 → 拉取密文并解密 */
+  async function handleRestore(input: { email: string; cloudPassword: string; passphrase: string }) {
+    setBusy(true);
+    setError("");
+    try {
+      const cfg = getSupabaseConfig();
+      if (!cfg) throw new Error("云同步未配置：缺少 Supabase 环境变量");
+
+      const session = await signIn(input.email, input.cloudPassword);
+      const meta = await fetchRemoteVault(cfg, session);
+      if (!meta) throw new Error("这个账号还没有云端备份");
+
+      const newKey = await unlockVault(meta, input.passphrase);
+      await saveVault(meta);
+      await pullAll(cfg, session, newKey);
+      saveSession(session);
+      setKey(newKey);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "从云端恢复失败，请重试");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (vault === undefined) {
     return <p className="hint">正在读取密钥信息…</p>;
   }
@@ -85,6 +112,7 @@ function VaultGate() {
         busy={busy}
         error={error}
         onSubmit={handleSubmit}
+        onRestore={handleRestore}
       />
     );
   }
@@ -386,6 +414,8 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
           </button>
         </div>
       </section>
+
+      <SyncPanel encKey={encKey} />
 
       <footer className="foot">
         正文以 AES-GCM 密文存放，密钥只在本机内存；联网并开启 AI 后由大模型增强，失败自动回退。

@@ -669,6 +669,28 @@ select {
   background: #fff4f3;
 }
 
+/* ---------- 云同步 ---------- */
+.sync-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sync-row input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.sync-actions {
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.lock-switch {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
 @media (max-width: 680px) {
   .search-grid {
     grid-template-columns: 1fr 1fr;
