@@ -70,7 +70,7 @@ export default function LockScreen({ mode, busy, error, onSubmit, onRestore }: P
           {restoring && (
             <>
               <label>
-                <span>云端账号邮箱</span>
+                <span>云同步账号邮箱</span>
                 <input
                   type="email"
                   value={email}
@@ -80,12 +80,12 @@ export default function LockScreen({ mode, busy, error, onSubmit, onRestore }: P
                 />
               </label>
               <label>
-                <span>云端账号密码</span>
+                <span>云同步账号密码</span>
                 <input
                   type="password"
                   value={cloudPassword}
                   onChange={(e) => setCloudPassword(e.target.value)}
-                  placeholder="Supabase 账号密码"
+                  placeholder="在 App 注册云同步时设的密码"
                   autoComplete="current-password"
                 />
               </label>
@@ -143,7 +143,8 @@ export default function LockScreen({ mode, busy, error, onSubmit, onRestore }: P
 
         {restoring ? (
           <p className="lock-tip">
-            提示：需在第一台设备上登录过云同步；主密码输错将无法解密云端数据。
+            提示：这里的账号是在 App 里注册的云同步账号，不是 GitHub / Supabase
+            控制台账号；主密码输错将无法解密云端数据。
           </p>
         ) : (
           creating && (

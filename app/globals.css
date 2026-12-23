@@ -75,6 +75,9 @@ textarea,
 input[type="search"],
 input[type="date"],
 input[type="password"],
+input[type="email"],
+input[type="text"],
+input:not([type]),
 select {
   font: inherit;
   color: inherit;
