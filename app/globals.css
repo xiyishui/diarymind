@@ -209,6 +209,40 @@ button.link:disabled {
   width: 100%;
 }
 
+/* 日期输入框：空值时显示中文占位「年/月/日」（Chromium 内核） */
+.field .date-wrap {
+  position: relative;
+  flex: 1;
+  display: block;
+  font: inherit;
+  color: inherit;
+}
+
+.field .date-ph {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--mute);
+  pointer-events: none;
+}
+
+.date-wrap.empty input[type="date"]::-webkit-datetime-edit {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.date-wrap.empty:focus-within .date-ph {
+  display: none;
+}
+
+.date-wrap.empty:focus-within input[type="date"]::-webkit-datetime-edit {
+  color: initial;
+  -webkit-text-fill-color: initial;
+}
+
 select {
   padding: 10px 8px;
   cursor: pointer;

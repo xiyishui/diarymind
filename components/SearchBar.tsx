@@ -41,11 +41,25 @@ export default function SearchBar({ filters, triggers, onChange, total, shown }:
         />
         <label className="field">
           <span>从</span>
-          <input type="date" value={filters.from} onChange={(e) => set("from", e.target.value)} />
+          <span className={filters.from ? "date-wrap" : "date-wrap empty"}>
+            <input type="date" value={filters.from} onChange={(e) => set("from", e.target.value)} />
+            {!filters.from && (
+              <span className="date-ph" aria-hidden="true">
+                年/月/日
+              </span>
+            )}
+          </span>
         </label>
         <label className="field">
           <span>到</span>
-          <input type="date" value={filters.to} onChange={(e) => set("to", e.target.value)} />
+          <span className={filters.to ? "date-wrap" : "date-wrap empty"}>
+            <input type="date" value={filters.to} onChange={(e) => set("to", e.target.value)} />
+            {!filters.to && (
+              <span className="date-ph" aria-hidden="true">
+                年/月/日
+              </span>
+            )}
+          </span>
         </label>
         <select
           value={filters.emotion}
