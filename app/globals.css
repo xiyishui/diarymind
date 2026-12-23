@@ -214,6 +214,8 @@ button.link:disabled {
   position: relative;
   flex: 1;
   display: block;
+  /* 不加 min-width:0，flex 子项会被日期输入框的最小内容宽度顶开，撑破 152px 的列 */
+  min-width: 0;
   font: inherit;
   color: inherit;
 }
