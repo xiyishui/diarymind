@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { EMOTION_LABEL, type Emotion } from "@/lib/types";
 import { EMPTY_FILTERS, activeFilterCount, type Filters } from "@/lib/search";
 
@@ -17,6 +18,22 @@ export default function SearchBar({ filters, triggers, onChange, total, shown }:
   const active = activeFilterCount(filters);
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     onChange({ ...filters, [key]: value });
+
+  /** 点日期框任意位置都弹出原生日历（Chromium 支持 showPicker） */
+  function openPicker(e: MouseEvent<HTMLSpanElement>) {
+    const input = e.currentTarget.querySelector<HTMLInputElement>('input[type="date"]');
+    if (!input) return;
+    const show = (input as HTMLInputElement & { showPicker?: () => void }).showPicker;
+    if (show) {
+      try {
+        show.call(input);
+        return;
+      } catch {
+        /* 不允许弹出时退回默认行为 */
+      }
+    }
+    input.focus();
+  }
 
   return (
     <section className="card search-card">
@@ -41,7 +58,10 @@ export default function SearchBar({ filters, triggers, onChange, total, shown }:
         />
         <label className="field">
           <span>从</span>
-          <span className={filters.from ? "date-wrap" : "date-wrap empty"}>
+          <span
+            className={filters.from ? "date-wrap" : "date-wrap empty"}
+            onClick={openPicker}
+          >
             <input type="date" value={filters.from} onChange={(e) => set("from", e.target.value)} />
             {!filters.from && (
               <span className="date-ph" aria-hidden="true">
@@ -52,7 +72,7 @@ export default function SearchBar({ filters, triggers, onChange, total, shown }:
         </label>
         <label className="field">
           <span>到</span>
-          <span className={filters.to ? "date-wrap" : "date-wrap empty"}>
+          <span className={filters.to ? "date-wrap" : "date-wrap empty"} onClick={openPicker}>
             <input type="date" value={filters.to} onChange={(e) => set("to", e.target.value)} />
             {!filters.to && (
               <span className="date-ph" aria-hidden="true">

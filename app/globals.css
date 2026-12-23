@@ -231,6 +231,10 @@ button.link:disabled {
   pointer-events: none;
 }
 
+.date-wrap input[type="date"] {
+  cursor: pointer;
+}
+
 .date-wrap.empty input[type="date"]::-webkit-datetime-edit {
   color: transparent;
   -webkit-text-fill-color: transparent;
