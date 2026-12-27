@@ -139,6 +139,17 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
     return map;
   }, [analyses]);
 
+  /** 每篇日记最新一次「本地规则」结果，用于和 AI 结果做对照 */
+  const latestLocal = useMemo(() => {
+    const map = new Map<string, Analysis>();
+    for (const a of analyses) {
+      if (a.source !== "local") continue;
+      const prev = map.get(a.diaryId);
+      if (!prev || a.createdAt > prev.createdAt) map.set(a.diaryId, a);
+    }
+    return map;
+  }, [analyses]);
+
   const triggers = useMemo(() => collectTriggers(analyses), [analyses]);
   const visible = useMemo(() => filterDiaries(diaries, latest, filters), [diaries, latest, filters]);
   const series = useMemo(() => dailySeries(diaries, latest, 14), [diaries, latest]);
@@ -224,12 +235,14 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
       keywords: [],
       triggers: r.triggers,
       riskLevel: r.riskLevel,
+      summary: r.summary,
+      evidence: r.evidence,
+      model: outcome.meta.model,
+      latencyMs: outcome.meta.latencyMs,
       confidence: r.confidence,
     });
     setNotice(
-      `AI 分析完成（${outcome.meta.model}，${Math.round(outcome.meta.latencyMs / 100) / 10} s）${
-        r.evidence ? `，依据：“${r.evidence}”` : ""
-      }`,
+      `AI 分析完成（${outcome.meta.model}，${Math.round(outcome.meta.latencyMs / 100) / 10} s），详情见这条日记的「AI 分析」`,
     );
   }
 
@@ -377,6 +390,7 @@ function DiaryHome({ encKey, onLock }: { encKey: CryptoKey; onLock: () => void }
             key={d.id}
             diary={d}
             analysis={latest.get(d.id)}
+            localAnalysis={latestLocal.get(d.id)}
             onSave={handleEdit}
             onDelete={deleteDiary}
             onEnhance={handleEnhance}

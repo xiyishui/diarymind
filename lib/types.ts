@@ -68,6 +68,14 @@ export interface Analysis {
   confidence: number;
   /** AI 或规则给出的风险等级；历史数据可能没有 */
   riskLevel?: RiskLevel;
+  /** AI 的一句话摘要（仅 source=ai 时可能有） */
+  summary?: string;
+  /** AI 给出的原文依据，已校验为原文子串（仅 source=ai 时可能有） */
+  evidence?: string;
+  /** 产出这条分析的模型名 */
+  model?: string;
+  /** 这次分析耗时（毫秒） */
+  latencyMs?: number;
   createdAt: number;
 }
 

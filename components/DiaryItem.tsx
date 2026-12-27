@@ -8,12 +8,21 @@ import { EMOTION_COLOR, EMOTION_LABEL, type Analysis, type Diary } from "@/lib/t
 interface Props {
   diary: Diary;
   analysis?: Analysis;
+  /** 该日记住最近一次「本地规则」分析，用来和 AI 结果对照 */
+  localAnalysis?: Analysis;
   onSave: (id: string, content: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onEnhance?: (id: string, content: string) => Promise<void>;
 }
 
-export default function DiaryItem({ diary, analysis, onSave, onDelete, onEnhance }: Props) {
+export default function DiaryItem({
+  diary,
+  analysis,
+  localAnalysis,
+  onSave,
+  onDelete,
+  onEnhance,
+}: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(diary.content);
   const [busy, setBusy] = useState(false);
@@ -51,9 +60,28 @@ export default function DiaryItem({ diary, analysis, onSave, onDelete, onEnhance
     }
   }
 
+  /** 把 AI 给出的依据在正文里高亮出来（依据已由服务端校验为原文子串） */
+  function renderContent() {
+    const text = diary.content;
+    const ev = isAI ? (analysis?.evidence ?? "") : "";
+    if (!ev || !text.includes(ev)) return text;
+    const i = text.indexOf(ev);
+    return (
+      <>
+        {text.slice(0, i)}
+        <mark className="evidence-mark">{ev}</mark>
+        {text.slice(i + ev.length)}
+      </>
+    );
+  }
+
   const next = editing && draft.trim() ? analyzeText(draft) : null;
   const isAI = analysis?.source === "ai";
   const isRisk = analysis?.riskLevel === "high";
+  const changed =
+    Boolean(isAI && analysis && localAnalysis) &&
+    (localAnalysis!.emotion !== analysis!.emotion ||
+      localAnalysis!.intensity !== analysis!.intensity);
   const suggestions = analysis
     ? generateSuggestions({
         emotion: analysis.emotion,
@@ -86,9 +114,9 @@ export default function DiaryItem({ diary, analysis, onSave, onDelete, onEnhance
             </>
           ) : (
             <>
-              {onEnhance && !isAI && (
+              {onEnhance && (
                 <button className="link" onClick={enhance} disabled={enhancing}>
-                  {enhancing ? "AI 分析中…" : "AI 增强"}
+                  {enhancing ? "AI 分析中…" : isAI ? "重新分析" : "AI 深度分析"}
                 </button>
               )}
               <button className="link" onClick={startEdit}>
@@ -115,7 +143,49 @@ export default function DiaryItem({ diary, analysis, onSave, onDelete, onEnhance
           </div>
         </>
       ) : (
-        <p className="content">{diary.content}</p>
+        <p className="content">{renderContent()}</p>
+      )}
+
+      {!editing && isAI && analysis && (
+        <div className="ai-panel">
+          <div className="ai-head">
+            <span className="ai-badge">AI 分析</span>
+            {analysis.model && (
+              <span className="hint">
+                {analysis.model}
+                {analysis.latencyMs ? ` · ${(analysis.latencyMs / 1000).toFixed(1)} s` : ""}
+              </span>
+            )}
+            {analysis.riskLevel && analysis.riskLevel !== "none" && (
+              <span className={analysis.riskLevel === "high" ? "ai-risk high" : "ai-risk"}>
+                {analysis.riskLevel === "high" ? "高风险" : "需留意"}
+              </span>
+            )}
+          </div>
+
+          {analysis.summary && <p className="ai-summary">{analysis.summary}</p>}
+
+          {analysis.evidence && (
+            <p className="ai-evidence">
+              <span className="ai-evidence-label">依据</span>
+              <span>“{analysis.evidence}”</span>
+            </p>
+          )}
+
+          {localAnalysis && (
+            <p className="ai-compare">
+              <span className="ai-evidence-label">对比本地规则</span>
+              <span>
+                {EMOTION_LABEL[localAnalysis.emotion]} · {localAnalysis.intensity}
+                {" → "}
+                <strong>
+                  {EMOTION_LABEL[analysis.emotion]} · {analysis.intensity}
+                </strong>
+                {changed ? "（判断有变化）" : "（一致）"}
+              </span>
+            </p>
+          )}
+        </div>
       )}
 
       {!editing && analysis && (analysis.keywords.length > 0 || analysis.triggers.length > 0) && (

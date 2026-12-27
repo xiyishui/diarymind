@@ -338,6 +338,13 @@ select {
   word-break: break-word;
 }
 
+.evidence-mark {
+  background: #fdeeb3;
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
 .keys {
   margin: 8px 0 0;
   font-size: 12.5px;
@@ -732,6 +739,72 @@ select {
 .lock-switch {
   margin-top: 6px;
   font-size: 13px;
+}
+
+/* ---------- AI 分析结果面板 ---------- */
+.ai-panel {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f5f7ff;
+  border: 1px solid #dfe5f7;
+}
+
+.ai-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.ai-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #4c3fd1;
+  background: #e8e4ff;
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.ai-risk {
+  font-size: 11.5px;
+  color: #8a5a00;
+  background: #fff4d6;
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.ai-risk.high {
+  color: #a03b32;
+  background: #ffe3e0;
+}
+
+.ai-summary {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #1f2937;
+}
+
+.ai-evidence,
+.ai-compare {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #4b5563;
+}
+
+.ai-evidence-label {
+  flex: none;
+  color: var(--mute);
+}
+
+.ai-compare strong {
+  color: #33414f;
 }
 
 @media (max-width: 680px) {
